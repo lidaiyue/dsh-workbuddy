@@ -49,11 +49,15 @@ function mockContext() {
   return ctx
 }
 
-async function fetchStatus(handler, query = '') {
+async function fetchStatus(handler, query = '', headers = {}) {
   let status
   let body
   await handler(
-    { method: 'GET', url: `/plugins/dsh-workbuddy/status${query}`, headers: { host: '127.0.0.1:3080' } },
+    {
+      method: 'GET',
+      url: `/plugins/dsh-workbuddy/status${query}`,
+      headers: { host: '127.0.0.1:3080', origin: 'http://127.0.0.1:3080', ...headers },
+    },
     { writeHead(code) { status = code }, end(payload) { body = JSON.parse(payload) } },
   )
   return { status, body }
@@ -100,7 +104,7 @@ test('plugin apply registers provider, aligns diagnostic modelCount with listMod
 
     // Signing out clears region and reports signedIn: false while keeping degraded count.
     await unlink(authFile)
-    const afterSignOut = await fetchStatus(ctx.statusHandler, '?refresh=1')
+    const afterSignOut = await fetchStatus(ctx.statusHandler, '', { 'x-dsh-workbuddy-refresh': '1' })
     assert.equal(afterSignOut.body.signedIn, false)
     assert.equal(afterSignOut.body.region, null)
     assert.equal(afterSignOut.body.state, 'degraded')
