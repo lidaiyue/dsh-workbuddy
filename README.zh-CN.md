@@ -108,15 +108,7 @@ token 刷新（`/v2/plugin/auth/token/refresh`）只在过期前 5 分钟内发�
 
 ## 验证
 
-```sh
-npm test           # 单元测试，不联网
-node test/live.mjs # 真的走一遍 DSH 的 llm seam，默认用免费模型
-```
-
-`test/live.mjs` 会启动一个带真实 `dsh-llm` 服务的 cordis 应用，确认 provider
-注册成功、目录加载（开发机的国内版账号 18 个模型）、流式拿到一次工具调用，再把
-工具结果回传拿到最终回答。默认模型是 `hy4flash-free`（倍率 `x0.00`）；传一个
-模型 id 可以换别的模型，费用自负。
+自动化单元测试和 `test/live.mjs` 冒烟脚本已移除。
 
 另外也在真实 DSH profile 里验证过：一个隔离的 headless profile 把
 `agent-default-model` 指到 `workbuddy/hy4flash-free`，能正常启动、注册

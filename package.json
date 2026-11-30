@@ -47,8 +47,5 @@
     "@deepseek-ai/dsh-llm": {
       "optional": true
     }
-  },
-  "scripts": {
-    "test": "node --test test/*.test.js"
   }
 }

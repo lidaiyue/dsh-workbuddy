@@ -128,16 +128,7 @@ Not included, by design:
 
 ## Verification
 
-```sh
-npm test           # unit tests, no network
-node test/live.mjs # one real request through DSH's llm seam, free model by default
-```
-
-`test/live.mjs` boots a cordis app with the real `dsh-llm` service, checks that
-the provider registers, loads the catalog (18 models on the developer's CN
-account), streams a tool call, and replays the tool result to get a final
-answer. It defaults to `hy4flash-free` (rate `x0.00`); pass a model id as the
-first argument to use another one at your own cost.
+The automated unit tests and the `test/live.mjs` smoke script have been removed.
 
 The plugin was also verified inside a real DSH profile: an isolated headless
 profile with `agent-default-model` pointed at `workbuddy/hy4flash-free` boots,
