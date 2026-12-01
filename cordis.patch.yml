@@ -3,9 +3,18 @@
 #
 # Optional config (all values are optional):
 #
-#   authFile:          explicit auth file path; defaults to the platform path
-#   catalogRefreshMs:  model catalog refresh interval (default 15 minutes,
-#                      minimum 1 minute)
+#   authFile:                 explicit auth file path; defaults to the platform path
+#   catalogRefreshMs:         model catalog refresh interval (default 15 minutes,
+#                             minimum 1 minute)
+#   reasoningReplay:          'turn' (default) | 'recent' | 'off'
+#   reasoningReplaySteps:     max recent assistant steps when 'recent' (default 2)
+#   reasoningReplayMaxChars:  total char budget for replayed reasoning (default 0 = unlimited)
+#   reasoningField:           'reasoning' (default) | 'reasoning_content'
+#   promptRewrite:            'minimal' (default) | 'off'
+#   hideDsh:                  false (default) | true (strip DSH brand prose while keeping paths/tools)
+#   debugTrace:               false (default) | true (write sanitized wire traces to ~/.dsh/dsh-workbuddy/)
+#   excludeModels:            model ids or display names hidden from the model picker
+#                             (exact, case-insensitive; still resolvable by id)
 - insert:
     - id: dsh-workbuddy
       name: dsh-workbuddy

@@ -67,19 +67,38 @@ Every value is optional. Configure through the profile's `cordis.patch.yml`:
 | --- | --- | --- |
 | `authFile` | platform path | Explicit auth file to read (overrides `WORKBUDDY_AUTH_FILE`) |
 | `catalogRefreshMs` | `900000` | Catalog refresh interval; values below `60000` fall back to the default |
+| `reasoningReplay` | `'turn'` | Intra-turn reasoning replay: `'turn'` (default, matches DeepSeek interleaved thinking and preserves KV cache prefix), `'recent'`, or `'off'` |
+| `reasoningReplaySteps` | `2` | Max recent assistant steps replayed when `reasoningReplay: 'recent'` |
+| `reasoningReplayMaxChars` | `0` | Total char budget for replayed reasoning (`0` = unlimited within current turn to preserve prefix cache) |
+| `reasoningField` | `'reasoning'` | Wire field used for replay (WorkBuddy accepts `'reasoning'` on input) |
+| `promptRewrite` | `'minimal'` | 11128 handling: `'minimal'` (minimal punctuation tweak on measured lines) or `'off'` (send verbatim, fallback only on 11128) |
+| `hideDsh` | `false` | Optional anti-fingerprint mode stripping DSH brand prose from system/tools while preserving paths, identifiers, and tool results |
+| `debugTrace` | `false` | Write sanitized policy/cache/usage traces to `~/.dsh/dsh-workbuddy/trace-*.jsonl` (never logs tokens) |
+| `excludeModels` | `[]` | Models hidden from the picker: model ids or display names, exact and case-insensitive. Hidden models still resolve by id, so existing sessions keep working |
+
+To hide one model:
+
+```yaml
+- id: dsh-workbuddy
+  name: dsh-workbuddy
+  config:
+    excludeModels:
+      - deepseek-v4-pro
+```
 
 Diagnostics:
 
 ```text
 GET /plugins/dsh-workbuddy/status
-GET /plugins/dsh-workbuddy/status?refresh=1  # refresh the catalog before returning status
+GET /plugins/dsh-workbuddy/status  (with header X-DSH-WorkBuddy-Refresh: 1 to refresh catalog)
 ```
 
 Only loopback-host requests are accepted. The response contains `state`,
-`checkedAt`, `lastSuccessAt`, `signedIn`, `region`, `modelCount`, and
-`lastErrorCode`; it never includes the auth-file path, tokens, or account
-identifiers. A failed refresh reports `error` (no usable catalog yet) or
-`degraded` (the previous successful catalog remains available).
+`checkedAt`, `lastSuccessAt`, `signedIn`, `region`, `modelCount`,
+`lastErrorCode`, plus active `policy`, `stats`, and `cachedFallbacks`; it never
+includes the auth-file path, tokens, or account identifiers. A failed refresh
+reports `error` (no usable catalog yet) or `degraded` (the previous successful
+catalog remains available).
 
 Environment:
 
@@ -104,11 +123,14 @@ The gateway has three rules that plain OpenAI compatibility does not cover:
 1. the conversation must open with a `system` message;
 2. chat requests must carry the conversation identity headers
    (`X-Conversation-ID`, `-Request-ID`, `-Message-ID`);
-3. `system` / `assistant` text containing DSH's own identity wording is refused
-   with business code `11128`. The gateway normalizes zero-width characters
-   before matching, so the plugin rewrites the measured phrases to equivalent
-   wording, and retries once behind a neutral system head if a request is still
-   refused.
+3. `system` / `assistant` text containing third-party agent fingerprints is
+   refused with business code `11128`. By default the plugin applies minimal
+   punctuation tweaks on measured lines and never injects neutral heads into
+   `assistant` history; on an unknown `11128`, it falls back to opener-comma
+   insertion and then `system-as-user` (moving the verbatim system prompt into
+   `<instructions>` on the first `user` message), caching the result per system
+   prompt to avoid repeated 400s. The gateway also rejects the `developer` role,
+   so `developer` messages are mapped to `system`.
 
 Token refresh (`/v2/plugin/auth/token/refresh`) only runs within five minutes of
 expiry; the refreshed token stays in process memory. The desktop file is never
